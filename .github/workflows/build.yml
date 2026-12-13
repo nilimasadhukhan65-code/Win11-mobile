@@ -18,6 +18,15 @@ jobs:
       - name: Checkout Repository
         uses: actions/checkout@v4
 
+      - name: Extract Flutter ZIP
+        run: |
+          mkdir -p project
+          unzip -q Win11MobileDesktop-Personal-v1.1.zip -d project
+
+      - name: Find Flutter Project
+        run: |
+          find project -name pubspec.yaml
+
       - name: Setup Java
         uses: actions/setup-java@v4
         with:
@@ -28,14 +37,15 @@ jobs:
         uses: subosito/flutter-action@v2
         with:
           channel: stable
-          cache: true
-
-      - name: Locate Flutter Project
-        run: |
-          find . -name pubspec.yaml
 
       - name: Build APK
         run: |
+          PROJECT_DIR=$(dirname "$(find project -name pubspec.yaml -print -quit)")
+          if [ -z "$PROJECT_DIR" ]; then
+            echo "Flutter project not found in ZIP"
+            exit 1
+          fi
+          cd "$PROJECT_DIR"
           flutter pub get
           flutter build apk --release
 
@@ -43,4 +53,4 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: Win11-Mobile-APK
-          path: build/app/outputs/flutter-apk/app-release.apk
+          path: project/**/build/app/outputs/flutter-apk/app-release.apk
